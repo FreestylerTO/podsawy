@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiszki - Podstawy Przedsiębiorczości</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --bg-color: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .controls-top {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .progress {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 600px;
+            height: 350px;
+            cursor: pointer;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-radius: 15px;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            box-sizing: border-box;
+            border-radius: 15px;
+            background-color: var(--card-bg);
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .card-front {
+            border-bottom: 5px solid var(--secondary-color);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fff;
+            border-bottom: 5px solid var(--accent-color);
+        }
+
+        .label {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: #95a5a6;
+            margin-bottom: 15px;
+            position: absolute;
+            top: 20px;
+        }
+
+        .content {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .content-small {
+            font-size: 1.1rem;
+            text-align: left;
+            width: 100%;
+        }
+
+        .controls-bottom {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:active {
+            transform: translateY(2px);
+        }
+
+        .btn-nav {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-nav:hover {
+            background-color: #34495e;
+        }
+
+        .btn-flip {
+            background-color: var(--secondary-color);
+            color: white;
+            min-width: 120px;
+        }
+
+        .btn-flip:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-shuffle {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-shuffle:hover {
+            background-color: #c0392b;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* Scrollbar styling for long content */
+        .card-face::-webkit-scrollbar {
+            width: 8px;
+        }
+        .card-face::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .card-face::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Podstawy Przedsiębiorczości</h1>
+
+    <div class="controls-top">
+        <span class="progress" id="progress">1 / 10</span>
+    </div>
+
+    <div class="card-container" id="cardContainer" onclick="flipCard()">
+        <div class="card" id="card">
+            <div class="card-face card-front">
+                <span class="label">Pytanie / Pojęcie</span>
+                <div class="content" id="frontContent">Ładowanie...</div>
+            </div>
+            <div class="card-face card-back">
+                <span class="label">Odpowiedź / Definicja</span>
+                <div class="content" id="backContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-bottom">
+        <button class="btn-nav" onclick="prevCard()">&#8592; Poprzednia</button>
+        <button class="btn-flip" onclick="flipCard()">Odwróć</button>
+        <button class="btn-nav" onclick="nextCard()">Następna &#8594;</button>
+        <button class="btn-shuffle" onclick="shuffleCards()">Tasuj</button>
+    </div>
+    
+    <p style="margin-top: 20px; font-size: 0.9rem; color: #7f8c8d;">Wskazówka: Możesz używać strzałek (lewo/prawo) i spacji (odwracanie) na klawiaturze.</p>
+
+    <script>
+        const flashcards = [
+            // WYKŁAD 1 - Definicje i Proces
+            {
+                q: "Definicja przedsiębiorczości wg Timmonsa",
+                a: "To pogoń za okazjami, bez uwzględniania ograniczeń stwarzanych przez zasoby obecnie kontrolowane."
+            },
+            {
+                q: "Definicja przedsiębiorczości wg Shane'a i Venkataramana",
+                a: "Działania obejmujące identyfikację, ocenę oraz eksploatację szans na wprowadzenie nowych produktów, usług czy rynków."
+            },
+            {
+                q: "Elementy procesu przedsiębiorczego (model Timmonsa)",
+                a: "1. Szansa (Opportunity)<br>2. Zasoby (Resources)<br>3. Zespół (Team)"
+            },
+            {
+                q: "Przedsiębiorczość garażowa",
+                a: "Rodzaj przedsiębiorczości, gdzie założyciele pracują nad pomysłami i prototypami w domowych warunkach (garaż, piwnica, akademik). Np. początki Apple czy HP."
+            },
+            {
+                q: "Przedsiębiorczość korporacyjna (Intraprzedsiębiorczość)",
+                a: "Proces zmian i innowacji wewnątrz dużej, istniejącej organizacji. Obejmuje przebudowę struktur i tworzenie nowych przedsięwzięć w ramach firmy."
+            },
+            {
+                q: "Przedsiębiorczość cyfrowa",
+                a: "Tworzenie nowych przedsięwzięć lub przekształcanie istniejących poprzez opracowywanie lub nowatorskie wykorzystanie technologii cyfrowych."
+            },
+            {
+                q: "Źródła inspiracji dla pomysłów biznesowych",
+                a: "<ul><li>Wcześniejsze doświadczenie zawodowe</li><li>Pasja i zainteresowania</li><li>Niezaspokojone potrzeby (luki)</li><li>Naśladownictwo (wypełnianie niszy)</li><li>Franczyza</li></ul>"
+            },
+            
+            // WYKŁAD 2 - Kompetencje i Psychologia
+            {
+                q: "Kompetencje przedsiębiorcze (5 elementów)",
+                a: "1. Wiedza<br>2. Poczucie własnej skuteczności<br>3. Motywy<br>4. Mechanizmy poznawcze<br>5. Cechy osobowe"
+            },
+            {
+                q: "Poczucie własnej skuteczności (Self-efficacy)",
+                a: "Przekonanie o możliwości osiągnięcia wytyczonego celu poprzez podjęcie określonych działań. Kluczowe dla podejmowania ryzyka."
+            },
+            {
+                q: "Czynniki wpływające na poczucie własnej skuteczności",
+                a: "<ul><li>Podejmowanie działań i ich skutki (sukcesy)</li><li>Reakcja otoczenia (sygnały werbalne)</li><li>Doświadczenia zastępcze (obserwacja innych)</li></ul>"
+            },
+            {
+                q: "Heurystyka dostępności",
+                a: "Błąd poznawczy polegający na nadawaniu większego znaczenia zdarzeniom, które łatwiej przywołać z pamięci (np. medialnym sukcesom startupów)."
+            },
+            {
+                q: "Heurystyka reprezentatywności",
+                a: "Ocena prawdopodobieństwa zdarzeń na podstawie ich podobieństwa do znanych nam typowych przypadków (stereotypów)."
+            },
+            {
+                q: "Iluzja kontroli",
+                a: "Przekonanie o możliwości wywierania wpływu na sytuacje, które są w rzeczywistości zależne od przypadku."
+            },
+            {
+                q: "Tendencyjność optymistyczna (Optimism bias)",
+                a: "Skłonność do przeceniania prawdopodobieństwa wystąpienia pozytywnych wydarzeń w życiu, a niedoceniania negatywnych."
+            },
+            {
+                q: "Myślenie kontrfaktyczne",
+                a: "Rozważanie alternatywnych scenariuszy dla zdarzeń, które już miały miejsce („co by było, gdyby...”)."
+            },
+            {
+                q: "Socjalizacja przedsiębiorcza",
+                a: "Proces nabywania wiedzy, umiejętności i postaw niezbędnych do bycia przedsiębiorcą (wpływ rodziny, szkoły, otoczenia)."
+            },
+
+            // WYKŁAD 3 - Otoczenie Instytucjonalne i GEM
+            {
+                q: "Wskaźnik Wolności Gospodarczej (Index of Economic Freedom) - 4 filary",
+                a: "1. Praworządność (Rule of Law)<br>2. Wielkość rządu (Government Size)<br>3. Efektywność regulacji (Regulatory Efficiency)<br>4. Otwarty rynek (Market Openness)"
+            },
+            {
+                q: "Praworządność (Rule of Law) - składniki",
+                a: "Prawa własności, Skuteczność sądownictwa, Uczciwość rządu (poziom korupcji)."
+            },
+            {
+                q: "GEM (Global Entrepreneurship Monitor)",
+                a: "Międzynarodowy projekt badawczy oceniający poziom aktywności przedsiębiorczej w różnych krajach."
+            },
+            {
+                q: "Wskaźnik TEA (Total Early-stage Entrepreneurial Activity)",
+                a: "Odsetek osób dorosłych (18-64 lata), które są w trakcie zakładania firmy lub prowadzą młodą firmę (do 3,5 roku)."
+            },
+            {
+                q: "Fazy procesu przedsiębiorczego wg GEM",
+                a: "1. Potencjalny przedsiębiorca<br>2. Firma w organizacji (nascent)<br>3. Nowa firma (baby business)<br>4. Dojrzała firma (established)"
+            },
+            {
+                q: "Kulturowe uwarunkowania przedsiębiorczości",
+                a: "Zespół wartości i norm społecznych wpływających na postrzeganie przedsiębiorczości (np. czy ryzyko jest akceptowane, czy porażka stygmatyzuje)."
+            },
+
+            // WYKŁAD 4 - Kultura (Hofstede)
+            {
+                q: "Dystans władzy (Power Distance) - Hofstede",
+                a: "Stopień akceptacji nierówności w podziale władzy. Mały dystans = partnerstwo; Duży dystans = hierarchia."
+            },
+            {
+                q: "Indywidualizm vs Kolektywizm",
+                a: "Czy w danej kulturze ważniejsza jest jednostka i jej cele (indywidualizm), czy dobro grupy i lojalność (kolektywizm)."
+            },
+            {
+                q: "Unikanie niepewności (Uncertainty Avoidance)",
+                a: "Stopień, w jakim członkowie kultury czują się zagrożeni przez sytuacje nieznane. Wysokie unikanie = potrzeba zasad i przepisów."
+            },
+            {
+                q: "Męskość vs Kobiecość (wg Hofstede)",
+                a: "Męskość: nastawienie na sukces, rywalizację, wyniki. Kobiecość: nastawienie na relacje, jakość życia, troskę o innych."
+            },
+            {
+                q: "Pobłażliwość vs Powściągliwość (Indulgence vs Restraint)",
+                a: "Zakres kontroli nad pragnieniami i impulsami. Pobłażliwość sprzyja optymizmowi i wydawaniu pieniędzy; Powściągliwość to surowe normy."
+            },
+            {
+                q: "Adekwatność kulturowa",
+                a: "Dostosowanie modelu biznesowego lub produktu do specyfiki kulturowej danego rynku (to, co działa w USA, nie musi działać w Polsce)."
+            },
+            {
+                q: "Glokalizacja",
+                a: "Lokalne przystosowanie globalnych elementów/produktów (Myśl globalnie, działaj lokalnie)."
+            },
+
+            // WYKŁAD 5 - IOB i Finansowanie
+            {
+                q: "IOB (Instytucje Otoczenia Biznesu)",
+                a: "Podmioty (zazwyczaj non-profit), których celem jest wspieranie przedsiębiorczości (doradztwo, infrastruktura, finansowanie)."
+            },
+            {
+                q: "Inkubatory przedsiębiorczości",
+                a: "Oferują przestrzeń biurową na preferencyjnych warunkach oraz usługi doradcze (prawo, księgowość) dla nowych firm."
+            },
+            {
+                q: "Preinkubatory",
+                a: "Instytucje (często przy uczelniach) wspierające osoby DOPIERO PLANUJĄCE założenie firmy. Pomagają dopracować pomysł przed startem."
+            },
+            {
+                q: "AIP (Akademickie Inkubatory Przedsiębiorczości)",
+                a: "Inkubatory dedykowane studentom i pracownikom naukowym, umożliwiające testowanie biznesu bez konieczności rejestracji działalności gospodarczej (użyczają osobowości prawnej)."
+            },
+            {
+                q: "Parki Technologiczne / Naukowo-Technologiczne",
+                a: "Zaawansowane ośrodki oferujące powierzchnię biurową i laboratoryjną dla firm high-tech, promujące transfer technologii i współpracę nauki z biznesem."
+            },
+            {
+                q: "Centra Transferu Technologii (CTT)",
+                a: "Jednostki przy uczelniach zajmujące się komercjalizacją wyników badań naukowych (sprzedaż licencji, spin-offy)."
+            },
+            {
+                q: "Aniołowie Biznesu (Business Angels)",
+                a: "Prywatni inwestorzy, którzy inwestują własny kapitał i dzielą się doświadczeniem (smart money) w zamian za udziały w start-upie."
+            },
+            {
+                q: "Fundusze Venture Capital (VC)",
+                a: "Fundusze inwestycyjne lokujące kapitał w ryzykowne przedsięwzięcia (start-upy) w zamian za udziały, licząc na wysoki zysk przy wyjściu z inwestycji."
+            },
+            {
+                q: "Fundusze poręczeniowe",
+                a: "Udzielają poręczeń kredytowych przedsiębiorcom, którzy nie mają wystarczającego zabezpieczenia, by wziąć kredyt w banku."
+            },
+            {
+                q: "Luka informacyjna przy finansowaniu",
+                a: "Problem nowych firm polegający na braku historii kredytowej i twardych danych, co utrudnia inwestorom ocenę ryzyka."
+            },
+            {
+                q: "Zasada finansowania: Bootstrapping",
+                a: "Rozwijanie firmy przy użyciu wyłącznie własnych środków, bez kapitału zewnętrznego, minimalizując koszty."
+            },
+            {
+                q: "Finansowanie fazy zalążkowej (Seed)",
+                a: "Główne źródła: środki własne (założyciele), 3F (Family, Friends, Fools), granty, ewentualnie Aniołowie Biznesu."
+            },
+
+            // WYKŁAD 6 - Rozwój Organizacji (Greiner)
+            {
+                q: "Model Greinera - ogólne założenie",
+                a: "Organizacje przechodzą przez fazy ewolucji (wzrostu), które kończą się rewolucjami (kryzysami). Pokonanie kryzysu pozwala przejść do kolejnej fazy."
+            },
+            {
+                q: "Faza 1 Greinera: Wzrost przez...",
+                a: "KREATYWNOŚĆ"
+            },
+            {
+                q: "Kryzys po Fazie 1 (Kreatywność)",
+                a: "Kryzys PRZYWÓDZTWA. (Założyciele nie radzą sobie z zarządzaniem rosnącą firmą, potrzebny profesjonalny menedżer)."
+            },
+            {
+                q: "Faza 2 Greinera: Wzrost przez...",
+                a: "WYTYCZNE (Kierownictwo)"
+            },
+            {
+                q: "Kryzys po Fazie 2 (Wytyczne)",
+                a: "Kryzys AUTONOMII. (Centralizacja staje się hamulcem, pracownicy niższego szczebla chcą większej decyzyjności)."
+            },
+            {
+                q: "Faza 3 Greinera: Wzrost przez...",
+                a: "DELEGOWANIE uprawnień"
+            },
+            {
+                q: "Kryzys po Fazie 3 (Delegowanie)",
+                a: "Kryzys KONTROLI. (Zarząd traci kontrolę nad rozproszonymi jednostkami)."
+            },
+            {
+                q: "Faza 4 Greinera: Wzrost przez...",
+                a: "KOORDYNACJĘ"
+            },
+            {
+                q: "Kryzys po Fazie 4 (Koordynacja)",
+                a: "Kryzys BIUROKRACJI (Red Tape). (Procedury stają się ważniejsze od celu, firma sztywnieje)."
+            },
+            {
+                q: "Faza 5 Greinera: Wzrost przez...",
+                a: "WSPÓŁPRACĘ"
+            },
+            {
+                q: "Definicja Start-upu wg Steve'a Blanka",
+                a: "Organizacja tymczasowa, która poszukuje rentownego, skalowalnego i powtarzalnego modelu biznesowego."
+            },
+            {
+                q: "Różnica: Firma istniejąca vs Start-up (Blank)",
+                a: "Firma istniejąca REALIZUJE sprawdzony model biznesowy. Start-up POSZUKUJE modelu biznesowego."
+            },
+            {
+                q: "Ambidexterity (Oburęczność organizacyjna)",
+                a: "Zdolność firmy do jednoczesnej eksploatacji obecnych zasobów (zarabianie) i eksploracji nowych możliwości (innowacje)."
+            }
+        ];
+
+        let currentIndex = 0;
+        const cardElement = document.getElementById('card');
+        const frontContent = document.getElementById('frontContent');
+        const backContent = document.getElementById('backContent');
+        const progressElement = document.getElementById('progress');
+
+        function updateCard() {
+            cardElement.classList.remove('flipped');
+            
+            // Wait for flip back animation for smoother content change
+            setTimeout(() => {
+                const item = flashcards[currentIndex];
+                frontContent.innerHTML = item.q;
+                
+                // Check if content is a list for better formatting
+                if(item.a.includes('<ul>')) {
+                    backContent.innerHTML = '<div class="content-small">' + item.a + '</div>';
+                } else {
+                    backContent.innerHTML = item.a;
+                }
+                
+                progressElement.textContent = `${currentIndex + 1} / ${flashcards.length}`;
+            }, 200);
+        }
+
+        function flipCard() {
+            cardElement.classList.toggle('flipped');
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateCard();
+            } else {
+                // Loop to start
+                currentIndex = 0;
+                updateCard();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            } else {
+                // Loop to end
+                currentIndex = flashcards.length - 1;
+                updateCard();
+            }
+        }
+
+        function shuffleCards() {
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            currentIndex = 0;
+            updateCard();
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextCard();
+            if (e.key === 'ArrowLeft') prevCard();
+            if (e.key === ' ' || e.key === 'Enter') flipCard();
+        });
+
+        // Initial load
+        updateCard();
+    </script>
+</body>
+</html>
